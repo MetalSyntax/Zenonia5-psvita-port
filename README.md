@@ -4,13 +4,31 @@
 </h1>
 
 <p align="center">
-  <a href="#-status--playability">Status & Playability</a> •
-  <a href="#setup-instructions-for-players">How to install</a> •
-  <a href="#controls">Controls</a> •
-  <a href="#known-issues">Known Issues</a> •
-  <a href="#build-instructions-for-developers">How to compile</a> •
-  <a href="#credits--acknowledgments">Credits</a>
+  <b>Native port of Zenonia 5: Wheel of Destiny (Gamevil) for PlayStation Vita and PlayStation TV.</b>
 </p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-PS%20Vita%20%7C%20PS%20TV-003791.svg?style=flat-square&logo=playstation" alt="Platform" />
+  <img src="https://img.shields.io/badge/Origin-iOS-000000.svg?style=flat-square&logo=apple" alt="Origin" />
+  <img src="https://img.shields.io/badge/Title%20ID-PSVZ5I001-ff69b4.svg?style=flat-square" alt="Title ID" />
+  <img src="https://img.shields.io/badge/Engine-cocos2d--x-brightgreen.svg?style=flat-square" alt="Engine" />
+  <img src="https://img.shields.io/badge/Renderer-vitaGL%20%28GLES%201.1%29-orange.svg?style=flat-square" alt="Renderer" />
+  <img src="https://img.shields.io/badge/Status-Playable%20%28beta%29%20%28v0.1%29-yellowgreen.svg?style=flat-square" alt="Status" />
+</p>
+
+<p align="center">
+  <a href="#-description">Description</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-controls">Controls</a> •
+  <a href="#-installation">Installation</a> •
+  <a href="#-known-issues">Known Issues</a> •
+  <a href="#-building-from-source">Build</a> •
+  <a href="#-credits">Credits</a>
+</p>
+
+---
+
+## 📖 Description
 
 An unofficial, native **iOS-to-PS Vita wrapper port** of *Zenonia 5: Wheel of Destiny* (originally developed by **Gamevil**). There is no ELF of the game here: this port ships its own **Mach-O loader** that maps the official ARMv7 executable (`Zenonia5`, armv7 slice of the 1.1.3 IPA) into PS Vita RAM and replaces the Apple frameworks it uses (Foundation, UIKit, CoreGraphics/CoreText, AudioToolbox, AVFoundation, OpenAL, SystemConfiguration, StoreKit) with native implementations on top of **vitaGL**, **FreeType**, **libvorbis** and the Vita system libraries. The game's online server no longer exists, so the login it needs is answered by a small **server emulator** built into the loader.
 
@@ -18,9 +36,8 @@ An unofficial, native **iOS-to-PS Vita wrapper port** of *Zenonia 5: Wheel of De
 
 ## 🎮 Status & Playability
 
-**Status: PLAYABLE (beta) (v0.1)**
-
-On physical PlayStation Vita hardware the game boots, reaches the title screen and the main menu without online popups, and is playable in-game.
+**Status: Playable (beta) (v0.1)** — on physical PlayStation Vita hardware the game boots, reaches the title
+screen and the main menu without online popups, and is playable in-game.
 
 - [x] **Mach-O loader**: maps the image `0x4000–0x24C000` at `0x98004000` (`MACHO_SLIDE`), applies 33,785 rebase words, resolves 2,889 import slots (46 left as logging stubs), registers the game's 116 Objective-C classes and runs its 217 static initializers. *Verified on console.*
 - [x] **Graphics**: cocos2d-x (GLES1) on vitaGL. The game is told it runs on an iPhone 5 (`UIScreenMode` 640×1136, landscape views 568×320), so it uses its 16:9 layout, scaled to the full 960×544 screen. *Verified on console.*
@@ -30,19 +47,60 @@ On physical PlayStation Vita hardware the game boots, reaches the title screen a
 - [x] **Audio**: music (`AVAudioPlayer`) and sound effects (OpenAL/CocosDenshion) play through `sceAudioOut` from `.ogg` files converted from the IPA. *Verified on console.*
 - [x] **Saves**: progress is written to `ux0:data/zenonia5ios/Documents/zndata.dat`.
 - [x] **Hidden touch HUD**: the on-screen joystick, attack and skill buttons are hidden (still active to touch); **L + R** shows or hides them.
+- [x] **Options menu**: a short **Start + Select** press opens a port menu (game paused) to remap buttons, show/hide the touch HUD, switch aspect ratio (original / full screen) and scaling filter (smooth / sharp); saved in `controls.txt`.
+- [ ] **FPS counter & FPS limit**: new rows in that menu — on-screen FPS counter (top-left) and an optional 30 FPS limit (`SHOWFPS` / `FPSCAP` in `controls.txt`). *New, not yet tested on console.*
 - [ ] **Performance**: CPU at 444 MHz. The game caps itself at 30 FPS; menus run at 27–30 FPS, busy fights drop to about 21–24 FPS, and going from the title to the menu still takes several seconds (see Known Issues).
 
----
+### 📋 Changelog (v0.1)
 
-## Disclaimer
-
-**Zenonia** is a registered trademark of **Gamevil Inc. (Com2uS Holdings)**. The work presented in this repository is unofficial and is not produced, endorsed, or sanctioned by Gamevil or any affiliated entities.
-
-This software does NOT contain original game code, binaries, copyrighted graphics, or game assets. The authors do not promote or condone piracy in any way. To play, you must provide your own legally obtained, **decrypted** copy of the iOS `.ipa`.
+First public build of the native iOS → PS Vita port. On the console the game boots to the title screen, logs in
+to an emulated server with a default player ID, reaches the main menu and is playable in-game. Release notes:
+[`RELEASE.md`](RELEASE.md).
 
 ---
 
-## Setup Instructions (For Players)
+## ✨ Features
+
+| Feature | Status | Notes |
+| :--- | :---: | :--- |
+| Boots to gameplay | ✅ | Title screen, main menu and in-game play verified on hardware |
+| Graphics / renderer | ✅ | cocos2d-x (GLES1) on vitaGL; 16:9 layout scaled to 960×544 |
+| Audio & music | ✅ | Music and sound effects from `.ogg` files converted from the IPA |
+| Video / cutscenes | ➖ | Not documented in this port |
+| Physical buttons | ✅ | Attack, skills, pause and skip through `controls.txt` |
+| Analog sticks / camera | ✅ | Left stick drags the on-screen joystick to move |
+| Touch screen | ✅ | Front touch screen drives the game controls |
+| Button remapping / port menu | 🧪 | Start + Select port menu (remap, touch HUD, aspect, filter, FPS counter, FPS limit); FPS rows not yet tested on console |
+| Save data | 🧪 | `ux0:data/zenonia5ios/Documents/zndata.dat`; written by the game, not separately confirmed on console |
+| Native trophies | ➖ | Not implemented |
+| Languages | 🧪 | Spanish accents via the merged `font.ttf`; language switching not documented |
+| Performance | 🟡 | Capped at 30 FPS; menus 27–30 FPS, busy fights about 21–24 FPS |
+| Online / IAP / ads | ➖ | Gamevil Live disabled; login answered by the built-in server emulator; in-app purchases disabled on purpose |
+| PS TV | 🧪 | Listed in the platform badge; no separate PS TV test recorded |
+
+Legend: `✅ Working (verified on console) · 🧪 Implemented, not yet verified on console · 🟡 Partial · ❌ Not working · ➖ Not applicable · ❔ Not documented yet`
+
+---
+
+## 🎯 Controls
+
+| Input | Action | Status |
+| :---: | :--- | :---: |
+| **Touch screen** | Game touch controls | ✅ Working |
+| **Left stick / D-Pad** | Move (drags the on-screen joystick) | ✅ Working |
+| **Cross (✕)** | Attack | ✅ Working |
+| **Square / Triangle / Circle / R** | Skills | ✅ Working |
+| **Start** | Pause | ✅ Working |
+| **Select / L** | Skip (red button, top right) | ✅ Working |
+| **L + R** | Show / hide the touch joystick, attack and skill buttons | 🧪 New |
+| **Start + Select** | Port options menu (remap, touch HUD, aspect, filter, FPS counter, FPS limit) | 🧪 New |
+
+> [!TIP]
+> Every button is just a touch on a screen point, defined in `ux0:data/zenonia5ios/controls.txt` (568×320 coordinates, up to 10 buttons plus `STICK x y radius`). Remap from the Start + Select menu or edit it over FTP; no rebuild needed. Holding **Select + Start** for 2 s rotates the image (saved in `rotation.txt`).
+
+---
+
+## 📋 Prerequisites
 
 1. **CFW & Plugins**: PS Vita on Custom Firmware (**Enso 3.60 / 3.65** recommended) with **kubridge** in `ur0:tai/config.txt`:
    ```ini
@@ -56,7 +114,12 @@ This software does NOT contain original game code, binaries, copyrighted graphic
    ```
    It builds `ux0_data/zenonia5ios/`: the app bundle, `rebase.bin` / `binds.bin` and the music converted to `.ogg`.
    (`rebase.bin` and `binds.bin` are also attached to the release.)
-4. **Copy to the Vita** (`ux0:data/zenonia5ios/`), plus `extras/controls.txt`:
+
+---
+
+## 📦 Installation
+
+1. **Copy to the Vita** (`ux0:data/zenonia5ios/`), plus `extras/controls.txt`:
    ```
    ux0:data/zenonia5ios/
      game_app/      the app bundle (executable + data, sound/*.ogg)
@@ -66,38 +129,38 @@ This software does NOT contain original game code, binaries, copyrighted graphic
      Documents/     created automatically — your save (zndata.dat)
      logs/          created automatically — zenonia5ios_NNN.log, one per run
    ```
-5. **Install VPK**: install `zenonia5ios.vpk` with VitaShell.
+2. **Install VPK**: install `zenonia5ios.vpk` with VitaShell.
+
+### Final File Structure in `ux0:data/zenonia5ios/`
+
+```text
+ux0:data/zenonia5ios/
+├── game_app/      <- App bundle (executable, data, sound/*.ogg)
+├── rebase.bin     <- Relocation table for the 1.1.3 executable
+├── binds.bin      <- Import slots resolved by the loader
+├── controls.txt   <- Button -> touch mapping (editable over FTP)
+├── rotation.txt   <- Image rotation (Select + Start held for 2 s)
+├── Documents/     <- Your save (zndata.dat), created automatically
+└── logs/          <- zenonia5ios_NNN.log, one per run
+```
+
+### ⚙️ Options
+
+The Start + Select port menu writes `controls.txt` (buttons, touch HUD, aspect, filter, `SHOWFPS` / `FPSCAP`) and `rotation.txt` (image rotation, Select + Start held for 2 s).
 
 ---
 
-## Controls
-
-| Input | Action | Status |
-| :---: | :--- | :---: |
-| **Touch screen** | Game touch controls | ✅ Working |
-| **Left stick / D-Pad** | Move (drags the on-screen joystick) | ✅ Working |
-| **Cross (✕)** | Attack | ✅ Working |
-| **Square / Triangle / Circle / R** | Skills | ✅ Working |
-| **Start** | Pause | ✅ Working |
-| **Select / L** | Skip (red button, top right) | ✅ Working |
-| **L + R** | Show / hide the touch joystick, attack and skill buttons | 🧪 New |
-
-> [!TIP]
-> Every button is just a touch on a screen point, defined in `ux0:data/zenonia5ios/controls.txt` (568×320 coordinates, up to 10 buttons plus `STICK x y radius`). Edit it over FTP; no rebuild needed. Holding **Select + Start** for 2 s rotates the image (saved in `rotation.txt`).
-
----
-
-## Known Issues
+## 🐛 Known Issues
 
 - **Title → menu is slow**: each login re-reads and rewrites the save, which takes about 1.7 s per step on the Vita's CPU, plus texture decoding of large UI sheets. v0.1 removes a fixed 1 s wait per connection, but the transition is still several seconds.
 - **Frame drops in busy fights**: about 21–24 FPS against the game's 30 FPS cap; GPU time is small (≈2 ms), most of the frame is game code. Profiling is pending.
 - **Online features disabled**: Gamevil Live, PvP, rankings, mail, gacha and the shop talk to an emulated server; anything beyond the login gets an empty answer and may show empty lists.
 - **No in-app purchases**: the store is disabled on purpose.
-- **Crash dumps** are written by the system to `ux0:data/` (not to the game folder).
+- **Logs** are written to `ux0:data/zenonia5ios/logs/` (fetch them with `tools/deploy_data.py --logs`). **Crash dumps** are written by the system to `ux0:data/` (not to the game folder).
 
 ---
 
-## Build Instructions (For Developers)
+## 🔨 Building from Source
 
 ### Prerequisites
 
@@ -126,7 +189,47 @@ A crash at `PC = X` maps to `X - 0x98000000` in the armv7 slice (`lipo -thin arm
 
 ---
 
-## Credits & Acknowledgments
+## 📁 Project Structure
+
+- `source/`: Mach-O loader, Objective-C/UIKit and CoreText runtime, vitaGL renderer, audio, input, the built-in server emulator.
+- `tools/`: `stage_data.sh`, `deploy_data.py`, `annotate.py`, `merge_latin_font.py` (font merge), `iphone/z5nolive.m` (Gamevil Live override source).
+- `extras/`: LiveArea assets (`pic0.png`, `icon0.png`, `bg0.png`, `startup.png`, `template.xml`) and `controls.txt`.
+- `game_app/`: local symlink to the decrypted `.app` (never committed).
+- `font.ttf`: bundled merged font (NanumGothic + DejaVu Sans Latin glyphs).
+- `PORTING_PLAN.md`: Architecture and plan. `port_progress.md`: progress log. `RELEASE.md`: release notes.
+
+---
+
+## 📜 Disclaimer
+
+**Zenonia** is a registered trademark of **Gamevil Inc. (Com2uS Holdings)**. The work presented in this repository is unofficial and is not produced, endorsed, or sanctioned by Gamevil or any affiliated entities.
+
+This software does NOT contain original game code, binaries, copyrighted graphics, or game assets. The authors do not promote or condone piracy in any way. To play, you must provide your own legally obtained, **decrypted** copy of the iOS `.ipa`.
+
+---
+
+## ☕ Support My Work
+
+This project is **free** and will stay free. If you enjoy it, a tip from **$1** helps me keep porting games to the PS Vita:
+
+<p align="center">
+  <a href="https://ko-fi.com/metalsyntax"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
+</p>
+
+- **Ko-fi:** [ko-fi.com/metalsyntax](https://ko-fi.com/metalsyntax)
+- **PayPal:** [paypal.me/MetalSyntax](https://paypal.me/MetalSyntax)
+- **Bitcoin (BTC):** `133HdCsaWxdjTfmwpgGVykByhNBV338uRc`
+
+**Ko-fi supporters get:**
+- **Early access** to new ports before their public release (test builds of upcoming projects).
+- **Data preparation scripts and step-by-step guides** to set up your own game files for each new port.
+- A say in which games I port next.
+
+> Game files are never distributed. You always need your own legally obtained copy of the game.
+
+---
+
+## 👥 Credits
 
 - **Zenonia 5: Wheel of Destiny** is intellectual property of **Gamevil Inc.**, built on cocos2d-x.
 - **vitaGL** graphics library by [Rinnegatamante](https://github.com/Rinnegatamante/vitaGL).
@@ -134,3 +237,9 @@ A crash at `PC = X` maps to `X - 0x98000000` in the armv7 slice (`lipo -thin arm
 - **FreeType**, **libvorbis**, **NanumGothic** (SIL OFL) and **DejaVu Sans** (Bitstream Vera license) fonts.
 - The Mach-O loader and runtime are shared with [Ferrari-GT-Evolution-vita](https://github.com/MetalSyntax/Ferrari-GT-Evolution-vita) and [Feanor-iOS-vita](https://github.com/MetalSyntax/Feanor-iOS-vita); sibling ports: [Zenonia 4](https://github.com/MetalSyntax/Zenonia4-psvita-port), [Zenonia 3](https://github.com/MetalSyntax/zenonia3-psvita-port), [Zenonia 2](https://github.com/MetalSyntax/Zenonia2-psvita-port).
 - Special thanks to the PS Vita homebrew and porting community.
+
+---
+
+## 📄 License
+
+No `LICENSE` file is present in this repository. <!-- TODO: add the license under which this port is distributed, or confirm none. -->
