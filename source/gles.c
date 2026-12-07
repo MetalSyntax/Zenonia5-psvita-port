@@ -14,6 +14,7 @@
 // activado (junto con el desborde de pila de abajo): no reactivar sin probarlo solo.
 #include <math.h>
 #include <psp2/kernel/processmgr.h>
+#include <psp2/kernel/threadmgr.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +25,8 @@
 #include "hle.h"
 #include "imports.h"
 #include "log.h"
+#include "options.h"
+#include "vita_menu.h"
 
 #define SCR_W 960
 #define SCR_H 544
@@ -1053,7 +1056,8 @@ void gles_set_size(int w, int h) {
 
 void gles_init(void) {
     vglUseTripleBuffering(GL_FALSE);
-    vglInitExtended(0, SCR_W, SCR_H, GLES_POOL_MB * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
+    options_load();
+    vglInitExtended(0, SCR_W, SCR_H, GLES_POOL_MB * 1024 * 1024, (SceGxmMultisampleMode)options_msaa_mode());
     gles_set_size(fb_w, fb_h);
 }
 
@@ -1140,6 +1144,59 @@ static void dump_frame(int lit) {
 }
 
 GLuint gles_overlay_tex;
+// Menú de opciones (input.c): contador de FPS arriba a la izquierda y límite de 30 fps (como options_frame de HAWX-vita).
+int gles_show_fps, gles_fps_cap;
+extern int ct_text_rgba(uint32_t *px, int w, int h, int x, int y, float size, uint32_t abgr, const char *text);
+static void fps_draw(void) { // en gles_present, antes del swap (estado 960x544 de pantalla)
+    static uint64_t t0;
+    static int frames, shown, drawn = -1;
+    static GLuint tex;
+    static uint32_t px[128 * 32];
+    uint64_t now = now_us();
+    frames++;
+    if (!t0)
+        t0 = now;
+    else if (now - t0 >= 1000000)
+        shown = (int)(frames * 1e6 / (now - t0) + 0.5), frames = 0, t0 = now;
+    if (!gles_show_fps)
+        return;
+    if (!tex) {
+        glGenTextures(1, &tex);
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    } else
+        glBindTexture(GL_TEXTURE_2D, tex);
+    if (shown != drawn) {
+        char s[16];
+        snprintf(s, sizeof(s), "%d FPS", shown);
+        for (int i = 0; i < 128 * 32; i++)
+            px[i] = 0xa0000000;
+        ct_text_rgba(px, 128, 32, 8, 24, 20, 0xff40ff40, s);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 128, 32, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        drawn = shown;
+    }
+    GLint bs, bd;
+    glGetIntegerv(GL_BLEND_SRC, &bs);
+    glGetIntegerv(GL_BLEND_DST, &bd);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    static const float fxy[] = {4, 4, 132, 4, 4, 36, 132, 36}, fuv[] = {0, 0, 1, 0, 0, 1, 1, 1};
+    glVertexPointer(2, GL_FLOAT, 0, fxy);
+    glTexCoordPointer(2, GL_FLOAT, 0, fuv);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBlendFunc(bs, bd);
+    glDisable(GL_BLEND);
+}
+static void fps_cap(void) { // después del swap
+    static uint64_t last;
+    if (gles_fps_cap) {
+        uint64_t us = 1000000 / gles_fps_cap;
+        if (last && now_us() - last < us)
+            sceKernelDelayThread(us - (now_us() - last));
+    }
+    last = now_us();
+}
 void gles_present(void) {
     static int presents, lit_at;
     dump_frame(trace_frame && lit_state > 1);
@@ -1232,7 +1289,10 @@ void gles_present(void) {
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         glBlendFunc(bs, bd);
     }
+    vita_menu_render();
+    vita_menu_mark_stable();
     PROF(P_SWAP, vglSwapBuffers(ime_active()));
+    fps_cap();
     extern uint64_t ui_idle_us, text_us; // uikit.c, coretext.c
     extern unsigned text_n;
     static uint64_t prof_t0, prof_frames, last_swap, worst;

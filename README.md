@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="extras/livearea/pic0.png" alt="Zenonia 5 PS Vita Banner" width="700"><br>
+  <img src="extras/livearea/bg0.png" alt="Zenonia 5 PS Vita Banner" width="700"><br>
   Zenonia 5: Wheel of Destiny · PS Vita Port
 </h1>
 
@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Title%20ID-PSVZ5I001-ff69b4.svg?style=flat-square" alt="Title ID" />
   <img src="https://img.shields.io/badge/Engine-cocos2d--x-brightgreen.svg?style=flat-square" alt="Engine" />
   <img src="https://img.shields.io/badge/Renderer-vitaGL%20%28GLES%201.1%29-orange.svg?style=flat-square" alt="Renderer" />
-  <img src="https://img.shields.io/badge/Status-Playable%20%28beta%29%20%28v0.1%29-yellowgreen.svg?style=flat-square" alt="Status" />
+  <img src="https://img.shields.io/badge/Status-Playable%20%28beta%29%20%28v0.3%29-yellowgreen.svg?style=flat-square" alt="Status" />
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ An unofficial, native **iOS-to-PS Vita wrapper port** of *Zenonia 5: Wheel of De
 
 ## 🎮 Status & Playability
 
-**Status: Playable (beta) (v0.1)** — on physical PlayStation Vita hardware the game boots, reaches the title
+**Status: Playable (beta) (v0.3)** — on physical PlayStation Vita hardware the game boots, reaches the title
 screen and the main menu without online popups, and is playable in-game.
 
 - [x] **Mach-O loader**: maps the image `0x4000–0x24C000` at `0x98004000` (`MACHO_SLIDE`), applies 33,785 rebase words, resolves 2,889 import slots (46 left as logging stubs), registers the game's 116 Objective-C classes and runs its 217 static initializers. *Verified on console.*
@@ -47,11 +47,19 @@ screen and the main menu without online popups, and is playable in-game.
 - [x] **Audio**: music (`AVAudioPlayer`) and sound effects (OpenAL/CocosDenshion) play through `sceAudioOut` from `.ogg` files converted from the IPA. *Verified on console.*
 - [x] **Saves**: progress is written to `ux0:data/zenonia5ios/Documents/zndata.dat`.
 - [x] **Hidden touch HUD**: the on-screen joystick, attack and skill buttons are hidden (still active to touch); **L + R** shows or hides them.
-- [x] **Options menu**: a short **Start + Select** press opens a port menu (game paused) to remap buttons, show/hide the touch HUD, switch aspect ratio (original / full screen) and scaling filter (smooth / sharp); saved in `controls.txt`.
-- [ ] **FPS counter & FPS limit**: new rows in that menu — on-screen FPS counter (top-left) and an optional 30 FPS limit (`SHOWFPS` / `FPSCAP` in `controls.txt`). *New, not yet tested on console.*
+- [x] **Options menu (`START + SELECT`, `menu-extras-vita`, v0.3)**: unified 4-tab overlay (Controls, Graphics, Performance, System) with front touch and stick/D-Pad navigation—remap buttons, toggle the touch HUD, switch aspect ratio, scaling filter, screen rotation, MSAA, CRT/LCD/Sharpen shaders, FPS counter, FPS limit, and power profile.
+- [x] **LiveArea & 3-language manual (v0.3)**: `ad0` LiveArea layout (without `pic0.png`) and lightweight 3-language PS Vita manual (`en`/`es`/`pt` in `extras/manual/`).
+- [ ] **FPS counter & FPS limit**: rows in the Performance tab — on-screen FPS counter and optional 30/60 FPS limit. *Not yet tested on console.*
 - [ ] **Performance**: CPU at 444 MHz. The game caps itself at 30 FPS; menus run at 27–30 FPS, busy fights drop to about 21–24 FPS, and going from the title to the menu still takes several seconds (see Known Issues).
 
-### 📋 Changelog (v0.1)
+### 📋 Changelog
+
+#### v0.3
+
+- **Unified `menu-extras-vita` (`START + SELECT`)**: 4-tab overlay (Controls, Graphics, Performance, System) with front touch and stick/D-Pad navigation, button remapping, touch HUD toggle, aspect ratio, scaling filter, screen rotation, MSAA, post-process shaders (`OFF / CRT / LCD / Sharpen`), FPS limit & counter, power profile, and crash guard / GitHub update check.
+- **`ad0` LiveArea & 3-language Vita manual**: updated to an `ad0` LiveArea layout (without `pic0.png`) and bundled a lightweight 3-language manual (`en`/`es`/`pt`) in `extras/manual/`.
+
+#### v0.1
 
 First public build of the native iOS → PS Vita port. On the console the game boots to the title screen, logs in
 to an emulated server with a default player ID, reaches the main menu and is playable in-game. Release notes:
@@ -70,7 +78,7 @@ to an emulated server with a default player ID, reaches the main menu and is pla
 | Physical buttons | ✅ | Attack, skills, pause and skip through `controls.txt` |
 | Analog sticks / camera | ✅ | Left stick drags the on-screen joystick to move |
 | Touch screen | ✅ | Front touch screen drives the game controls |
-| Button remapping / port menu | 🧪 | Start + Select port menu (remap, touch HUD, aspect, filter, FPS counter, FPS limit); FPS rows not yet tested on console |
+| Button remapping / port menu | 🧪 | Unified `menu-extras-vita` (`START + SELECT` 4-tab menu: Controls, Graphics, Performance, System); FPS/shader rows pending console verification |
 | Save data | 🧪 | `ux0:data/zenonia5ios/Documents/zndata.dat`; written by the game, not separately confirmed on console |
 | Native trophies | ➖ | Not implemented |
 | Languages | 🧪 | Spanish accents via the merged `font.ttf`; language switching not documented |
@@ -93,7 +101,7 @@ Legend: `✅ Working (verified on console) · 🧪 Implemented, not yet verified
 | **Start** | Pause | ✅ Working |
 | **Select / L** | Skip (red button, top right) | ✅ Working |
 | **L + R** | Show / hide the touch joystick, attack and skill buttons | 🧪 New |
-| **Start + Select** | Port options menu (remap, touch HUD, aspect, filter, FPS counter, FPS limit) | 🧪 New |
+| **Start + Select** | Unified `menu-extras-vita` 4-tab menu (Controls, Graphics, Performance, System) | 🧪 New |
 
 > [!TIP]
 > Every button is just a touch on a screen point, defined in `ux0:data/zenonia5ios/controls.txt` (568×320 coordinates, up to 10 buttons plus `STICK x y radius`). Remap from the Start + Select menu or edit it over FTP; no rebuild needed. Holding **Select + Start** for 2 s rotates the image (saved in `rotation.txt`).
@@ -146,7 +154,14 @@ ux0:data/zenonia5ios/
 
 ### ⚙️ Options
 
-The Start + Select port menu writes `controls.txt` (buttons, touch HUD, aspect, filter, `SHOWFPS` / `FPSCAP`) and `rotation.txt` (image rotation, Select + Start held for 2 s).
+Pressing **Start + Select** pauses the game and opens the unified 4-tab **`menu-extras-vita`** overlay (navigable by front touch or D-Pad / Left Stick):
+
+- **Controls**: remap buttons, toggle on-screen touch HUD (`L + R` shortcut).
+- **Graphics**: aspect ratio, scaling filter, screen rotation, MSAA, and post-process shaders (`OFF / CRT / LCD / Sharpen`).
+- **Performance**: FPS limit, FPS counter, and Vita power profile.
+- **System**: GitHub update check and crash recovery / issue reporting.
+
+Button-to-touch mappings are defined in `controls.txt`, and screen rotation (`Select + Start` held for 2 s) is stored in `rotation.txt`.
 
 ---
 
@@ -191,9 +206,9 @@ A crash at `PC = X` maps to `X - 0x98000000` in the armv7 slice (`lipo -thin arm
 
 ## 📁 Project Structure
 
-- `source/`: Mach-O loader, Objective-C/UIKit and CoreText runtime, vitaGL renderer, audio, input, the built-in server emulator.
+- `source/`: Mach-O loader, Objective-C/UIKit and CoreText runtime, vitaGL renderer, audio, input, `menu-extras-vita` integration (`options.c`, `options.h`), and the built-in server emulator.
 - `tools/`: `stage_data.sh`, `deploy_data.py`, `annotate.py`, `merge_latin_font.py` (font merge), `iphone/z5nolive.m` (Gamevil Live override source).
-- `extras/`: LiveArea assets (`pic0.png`, `icon0.png`, `bg0.png`, `startup.png`, `template.xml`) and `controls.txt`.
+- `extras/`: `ad0` LiveArea assets (`bg0.png`, `icon0.png`, `startup.png`, `template.xml` — without `pic0.png`), lightweight 3-language Vita manual (`extras/manual/en|es|pt/`), and `controls.txt`.
 - `game_app/`: local symlink to the decrypted `.app` (never committed).
 - `font.ttf`: bundled merged font (NanumGothic + DejaVu Sans Latin glyphs).
 - `PORTING_PLAN.md`: Architecture and plan. `port_progress.md`: progress log. `RELEASE.md`: release notes.
@@ -242,4 +257,4 @@ This project is **free** and will stay free. If you enjoy it, a tip from **$1** 
 
 ## 📄 License
 
-No `LICENSE` file is present in this repository. <!-- TODO: add the license under which this port is distributed, or confirm none. -->
+This port loader is distributed under the terms of the **MIT License**. See the [LICENSE](LICENSE) file for details. Game assets and original binaries remain the proprietary intellectual property of Gamevil Inc.

@@ -44,6 +44,9 @@ include_directories(
   $ENV{VITASDK}/arm-vita-eabi/include/freetype2
 )
 
+add_subdirectory("/Volumes/TOSHIBA EXT/PSVITA Develop/menu-extras-vita" vita_extras_menu)
+target_include_directories(vita_extras_menu BEFORE PRIVATE ${VITAGL_VENDOR_DIR}/source)
+
 # -ffixed-r9: Darwin usa r9 como temporal sin guardarlo; nuestro código no debe tocarlo.
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wl,-q -O2 -g -ffixed-r9 -mfloat-abi=softfp -DSKIP_SPLASHSCREEN -Wall -Wno-unused-function -Wno-pointer-sign -D_GNU_SOURCE")
 set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} -ffixed-r9 -mfloat-abi=softfp")
@@ -66,6 +69,7 @@ add_executable(${CMAKE_PROJECT_NAME}
   source/audio.c
   source/coreaudio.c
   source/input.c
+  source/options.c
   source/cgbi.c
   source/cxx_imports.c
   source/ios5.c
@@ -74,6 +78,7 @@ add_executable(${CMAKE_PROJECT_NAME}
 
 target_link_libraries(${CMAKE_PROJECT_NAME}
   -Wl,--whole-archive pthread -Wl,--no-whole-archive
+  vita_extras_menu
   vitaGL_vendored_lib
   vitashark
   SceShaccCgExt
@@ -117,8 +122,25 @@ vita_create_vpk(${VITA_VPKNAME}.vpk ${VITA_TITLEID} eboot.bin
   NAME "${VITA_APP_NAME}"
   FILE ${CMAKE_SOURCE_DIR}/font.ttf font.ttf
   FILE ${CMAKE_SOURCE_DIR}/extras/livearea/icon0.png sce_sys/icon0.png
-  FILE ${CMAKE_SOURCE_DIR}/extras/livearea/pic0.png sce_sys/pic0.png
   FILE ${CMAKE_SOURCE_DIR}/extras/livearea/bg0.png sce_sys/livearea/contents/bg0.png
   FILE ${CMAKE_SOURCE_DIR}/extras/livearea/startup.png sce_sys/livearea/contents/startup.png
   FILE ${CMAKE_SOURCE_DIR}/extras/livearea/template.xml sce_sys/livearea/contents/template.xml
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/001.png sce_sys/manual/001.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/002.png sce_sys/manual/002.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/003.png sce_sys/manual/003.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/001.png sce_sys/manual/01/001.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/002.png sce_sys/manual/01/002.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/003.png sce_sys/manual/01/003.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/001.png sce_sys/manual/18/001.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/002.png sce_sys/manual/18/002.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/en/003.png sce_sys/manual/18/003.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/es/001.png sce_sys/manual/03/001.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/es/002.png sce_sys/manual/03/002.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/es/003.png sce_sys/manual/03/003.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/pt/001.png sce_sys/manual/07/001.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/pt/002.png sce_sys/manual/07/002.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/pt/003.png sce_sys/manual/07/003.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/pt/001.png sce_sys/manual/17/001.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/pt/002.png sce_sys/manual/17/002.png
+  FILE ${CMAKE_SOURCE_DIR}/extras/manual/pt/003.png sce_sys/manual/17/003.png
 )

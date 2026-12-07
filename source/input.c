@@ -20,6 +20,8 @@
 #include "hle.h"
 #include "input.h"
 #include "log.h"
+#include "options.h"
+#include "vita_menu.h"
 
 #define FINGERS 6
 #define BTN_FINGER0 2 // los botones usan dedos virtuales 2..7 (los reales, 0..1)
@@ -61,7 +63,7 @@ static int nbinds;
 static float pad_x, pad_y, pad_r;
 static int pad_down;
 #define PAD_FINGER (BTN_FINGER0 + MAX_BIND)
-extern int gles_stretch, gles_filter;
+extern int gles_stretch, gles_filter, gles_show_fps, gles_fps_cap;
 #define DEFAULTS_FILE DATA_PATH "controls.default.txt"
 
 // Línea: BOTON[+BOTON...] x y [acción]. NONE = acción sin botón. Líneas con la misma acción y punto se juntan
@@ -87,6 +89,14 @@ static int load_controls(const char *path) {
         }
         if (sscanf(line, "FILTER %d", &v) == 1) {
             gles_filter = v != 0;
+            continue;
+        }
+        if (sscanf(line, "SHOWFPS %d", &v) == 1) {
+            gles_show_fps = v != 0;
+            continue;
+        }
+        if (sscanf(line, "FPSCAP %d", &v) == 1) {
+            gles_fps_cap = v == 30 ? 30 : 0;
             continue;
         }
         if (sscanf(line, "%95s %f %f%n", tok, &x, &y, &end) != 3)
@@ -152,7 +162,7 @@ static void save_controls(void) {
         fprintf(f, "STICK %g %g %g\n", pad_x, pad_y, pad_r);
     for (int i = 0; i < nbinds; i++)
         fprintf(f, "%s %g %g %s\n", mask_str(binds[i].mask, "+", "NONE"), binds[i].x, binds[i].y, binds[i].label);
-    fprintf(f, "ASPECT %d\nFILTER %d\n", gles_stretch, gles_filter);
+    fprintf(f, "ASPECT %d\nFILTER %d\nSHOWFPS %d\nFPSCAP %d\n", gles_stretch, gles_filter, gles_show_fps, gles_fps_cap);
     fclose(f);
 }
 
@@ -207,15 +217,21 @@ static const char *const ui_txt[][3] = {
     {"(none)", "(ninguno)", "(nenhum)"},
     {"Rear touch: REAR_TL/TR/BL/BR = quadrants", "Táctil trasero: REAR_TL/TR/BL/BR = cuadrantes",
      "Touch traseiro: REAR_TL/TR/BL/BR = quadrantes"},
+    {"FPS counter", "Contador de FPS", "Contador de FPS"},
+    {"FPS limit", "Límite de FPS", "Limite de FPS"},
+    {"ON", "SÍ", "SIM"},
+    {"OFF", "NO", "NÃO"},
+    {"30 FPS", "30 FPS", "30 FPS"},
+    {"OFF (GAME)", "NO (JUEGO)", "NÃO (JOGO)"},
 };
 enum {
     T_TITLE, T_HUD, T_SHOWN, T_HIDDEN, T_CLOSE, T_PRESS, T_HELP, T_BUTTONS, T_ASPECT, T_ORIG, T_FULL, T_FILTER,
-    T_SMOOTH, T_SHARP, T_DEFAULTS, T_NONE, T_REAR
+    T_SMOOTH, T_SHARP, T_DEFAULTS, T_NONE, T_REAR, T_FPS, T_FPSCAP, T_ON, T_OFF, T_CAP30, T_CAPOFF
 };
 static uint32_t *menu_px;
 static GLuint menu_tex;
 // filas tras las acciones: controles en pantalla, aspecto, filtro, [port_menu_*], por defecto, salir
-enum { R_HUD, R_ASPECT, R_FILTER, R_FIXED };
+enum { R_HUD, R_ASPECT, R_FILTER, R_FPS, R_CAP, R_FIXED };
 
 static int menu_lang(void) {
     int l = port_menu_lang ? port_menu_lang() : 0;
@@ -246,6 +262,10 @@ static void menu_draw(int cur, int rows, int capture) {
             label = ui_txt[T_ASPECT][L], value = ui_txt[gles_stretch ? T_FULL : T_ORIG][L];
         } else if (o == R_FILTER) {
             label = ui_txt[T_FILTER][L], value = ui_txt[gles_filter ? T_SHARP : T_SMOOTH][L];
+        } else if (o == R_FPS) {
+            label = ui_txt[T_FPS][L], value = ui_txt[gles_show_fps ? T_ON : T_OFF][L];
+        } else if (o == R_CAP) {
+            label = ui_txt[T_FPSCAP][L], value = ui_txt[gles_fps_cap ? T_CAP30 : T_CAPOFF][L];
         } else if (o - R_FIXED < extra) {
             label = port_menu_label(o - R_FIXED, L);
             value = port_menu_value(o - R_FIXED, L);
@@ -294,77 +314,21 @@ static void options_menu(void) {
             ui_touch_event(BTN_FINGER0 + i, 3, -1, -1), binds[i].down = 0;
     if (pad_down)
         ui_touch_event(PAD_FINGER, 3, -1, -1), pad_down = 0;
-    if (!menu_px && !(menu_px = malloc(MW * MH * 4)))
-        return;
-    if (!menu_tex) {
-        glGenTextures(1, &menu_tex);
-        glBindTexture(GL_TEXTURE_2D, menu_tex);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    }
-    GLint tex;
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex);
-    int extra = port_menu_rows ? port_menu_rows() : 0, cur = 0, capture = 0, dirty = 1;
-    int rows = nbinds + R_FIXED + extra + 2; // + por defecto + salir
-    uint32_t prev = pad_buttons(); // START+SELECT siguen apretados: no cuentan
+    vita_menu_open();
+    uint32_t prev = pad_buttons();
     l_info("menú de opciones abierto");
-    for (;;) {
+    extern volatile unsigned darwin_io_ops;
+    while (vita_menu_active()) {
         uint32_t b = pad_buttons(), press = b & ~prev;
         prev = b;
-        int o = cur - nbinds;
-        if (capture && press) {
-            if (!(press & SCE_CTRL_START))
-                for (unsigned i = 0; i < NNAMES; i++)
-                    if (press & names[i].mask) {
-                        assign_button(cur, names[i].mask, capture == 2);
-                        break;
-                    }
-            capture = 0, dirty = 1;
-        } else if (press) {
-            dirty = 1;
-            if (press & SCE_CTRL_UP)
-                cur = (cur + rows - 1) % rows;
-            if (press & SCE_CTRL_DOWN)
-                cur = (cur + 1) % rows;
-            int dir = press & SCE_CTRL_LEFT ? -1 : press & (SCE_CTRL_RIGHT | SCE_CTRL_CROSS) ? 1 : 0;
-            if (press & SCE_CTRL_CIRCLE || (press & SCE_CTRL_CROSS && cur == rows - 1))
-                break;
-            if (cur < nbinds) {
-                if (press & SCE_CTRL_CROSS)
-                    capture = 1;
-                else if (press & SCE_CTRL_SQUARE)
-                    capture = 2;
-                else if (press & SCE_CTRL_TRIANGLE)
-                    binds[cur].mask = 0;
-            } else if (!dir) {
-            } else if (o == R_HUD)
-                gles_hud_hidden ^= 1;
-            else if (o == R_ASPECT)
-                gles_stretch ^= 1;
-            else if (o == R_FILTER)
-                gles_filter ^= 1;
-            else if (o - R_FIXED < extra)
-                port_menu_change(o - R_FIXED, dir);
-            else if (press & SCE_CTRL_CROSS) { // por defecto (la fila de salir ya cortó arriba)
-                int s = gles_stretch, f = gles_filter;
-                if (load_controls(DEFAULTS_FILE))
-                    gles_stretch = s, gles_filter = f; // solo los botones
-                rows = nbinds + R_FIXED + extra + 2, cur = rows - 2;
-            }
-        }
-        if (dirty)
-            menu_draw(cur, rows, capture), dirty = 0;
-        gles_overlay_tex = menu_tex;
-        gles_present(); // último frame del juego + menú, espera el vblank
-        extern volatile unsigned darwin_io_ops;
-        darwin_io_ops++; // progreso para el watchdog de uikit.c (el juego no presenta mientras el menú está abierto)
+        SceTouchData t;
+        if (sceTouchPeek(SCE_TOUCH_PORT_FRONT, &t, 1) < 1)
+            t.reportNum = 0;
+        vita_menu_update(b, press, &t);
+        darwin_io_ops++;
+        gles_present();
     }
-    gles_overlay_tex = 0;
-    glBindTexture(GL_TEXTURE_2D, tex);
-    save_controls();
-    if (port_menu_closed)
-        port_menu_closed();
-    prev_buttons = pad_buttons() & ~(SCE_CTRL_UP | SCE_CTRL_DOWN | SCE_CTRL_LEFT | SCE_CTRL_RIGHT); // sin toques fantasma
+    prev_buttons = pad_buttons() & ~(SCE_CTRL_UP | SCE_CTRL_DOWN | SCE_CTRL_LEFT | SCE_CTRL_RIGHT);
     l_info("menú de opciones cerrado");
 }
 
